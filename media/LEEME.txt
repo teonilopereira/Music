@@ -1,0 +1,14 @@
+Poné acá tu música y tus videos.
+
+Sugerencia de orden (no es obligatorio):
+  media/musica/Artista - Álbum/01 Canción.mp3
+  media/videos/Categoría/Mi video.mp4   (la subcarpeta es la categoría)
+
+Subtítulos: un archivo .vtt o .srt con el mismo nombre que el video
+(por ejemplo "Mi video.vtt", "Mi video.es.vtt" o "Mi video.en.srt").
+Portadas: se leen del archivo o de una imagen cover.jpg / folder.jpg en la carpeta del álbum.
+
+Después de agregar o quitar archivos, corré:  npm run scan
+
+Los archivos de prueba (Lúa Martínez, Ondas Violetas, Los Pulsos del Sur, Aurora violeta,
+Carta de ajuste) los generó SONORA con tonos sintéticos. Podés borrarlos cuando quieras.

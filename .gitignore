@@ -1,0 +1,13 @@
+node_modules/
+.next/
+out/
+media/*
+!media/LEEME.txt
+public/media
+public/covers/*
+public/thumbs/*
+public/library.json
+next-env.d.ts
+*.tsbuildinfo
+public/subs/*
+.sonora-cache.json
