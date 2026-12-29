@@ -7,7 +7,7 @@ import { useLibrary } from '@/store/library';
 import { useUser } from '@/store/user';
 import { usePlayer } from '@/store/player';
 import { focusSearch, useUI } from '@/store/ui';
-import { isNative } from '@/lib/native';
+import { BASE_PATH, deviceOnly, isNative } from '@/lib/native';
 import { AudioEngine } from './AudioEngine';
 import { Background } from './Background';
 import { FullPlayer, MiniPlayer } from './Player';
@@ -196,7 +196,11 @@ export function AppShell({ children }: { children: ReactNode }) {
     loadLibrary();
     initUser();
     if (!isNative() && 'serviceWorker' in navigator && window.isSecureContext && process.env.NODE_ENV === 'production') {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
+      navigator.serviceWorker.register(`${BASE_PATH}/sw.js`, { scope: `${BASE_PATH}/` }).catch(() => {});
+    }
+    // Pedimos que el navegador no borre solo los archivos guardados (canciones importadas).
+    if (deviceOnly()) {
+      navigator.storage?.persist?.().catch(() => {});
     }
   }, [loadLibrary, initUser]);
 

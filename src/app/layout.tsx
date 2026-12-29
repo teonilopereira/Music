@@ -2,11 +2,13 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { AppShell } from '@/components/AppShell';
 
+const base = process.env.NEXT_PUBLIC_BASE_PATH || '';
+
 export const metadata: Metadata = {
   title: 'SONORA · Música y videos',
   description: 'Tu música y tus videos, en tu PC y en tu teléfono.',
-  manifest: '/manifest.webmanifest',
-  icons: { icon: '/icons/icon.svg', apple: '/icons/apple-touch-icon.png' },
+  manifest: `${base}/manifest.webmanifest`,
+  icons: { icon: `${base}/icons/icon.svg`, apple: `${base}/icons/apple-touch-icon.png` },
   appleWebApp: { capable: true, title: 'SONORA', statusBarStyle: 'black-translucent' },
 };
 

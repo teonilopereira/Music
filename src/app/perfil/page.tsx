@@ -11,7 +11,7 @@ import { cx } from '@/lib/utils';
 import { Logo } from '@/components/Waves';
 import { DeviceImport } from '@/components/DeviceImport';
 import { clearDevice, deviceStats } from '@/lib/device';
-import { isNative } from '@/lib/native';
+import { deviceOnly, isNative } from '@/lib/native';
 
 function formatBytes(b: number) {
   if (b < 1024 * 1024) return `${Math.round(b / 1024)} KB`;
@@ -24,14 +24,16 @@ function DeviceSection() {
   const reload = useLibrary((s) => s.load);
   const toast = useUI((s) => s.toast);
   const [stats, setStats] = useState<Awaited<ReturnType<typeof deviceStats>> | null>(null);
+  const [persisted, setPersisted] = useState<boolean | null>(null);
   useEffect(() => {
     deviceStats().then(setStats).catch(() => {});
+    navigator.storage?.persisted?.().then(setPersisted).catch(() => {});
   }, [deviceCount]);
   return (
     <Section title={isNative() ? 'Música y videos del teléfono' : 'Archivos en este dispositivo'}>
       <Card>
         <p className="px-2 text-sm text-muted">
-          Elegí canciones y videos guardados en este dispositivo. SONORA guarda una copia adentro de la app, así funcionan sin la PC y sin internet.
+          Elegí canciones y videos guardados en este dispositivo. SONORA guarda una copia acá, así funcionan sin la PC y sin internet. Tu música queda solo en este dispositivo: no se sube a ningún lado.
           {isNative() && ' En Android podés elegir varios archivos a la vez desde el selector.'}
         </p>
         {stats && (stats.tracks > 0 || stats.videos > 0) && (
@@ -40,6 +42,11 @@ function DeviceSection() {
             {stats.quota ? <span className="text-muted"> de {formatBytes(stats.quota)} disponibles para la app</span> : null}
           </p>
         )}
+        {!isNative() && persisted === false && (stats?.tracks || stats?.videos) ? (
+          <p className="mt-2 px-2 text-xs text-muted">
+            El navegador podría borrar estos archivos si se queda sin espacio. Instalá SONORA en la pantalla de inicio para protegerlos mejor.
+          </p>
+        ) : null}
         <DeviceImport className="mt-3 px-1" />
         {deviceCount > 0 && (
           <button
@@ -308,7 +315,7 @@ export default function Perfil() {
         </Card>
       </Section>
 
-      {!isNative() && (
+      {!deviceOnly() && (
       <Section title="Biblioteca de la PC">
         <Card>
           <p className="px-2 text-sm">

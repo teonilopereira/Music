@@ -2,7 +2,7 @@
 // Controles en la pantalla bloqueada, la notificación y los auriculares.
 // En el navegador usa la Media Session API; en la app de Android usa un plugin nativo
 // que además mantiene la música sonando con la pantalla apagada.
-import { isNative } from './native';
+import { isNative, withBase } from './native';
 
 type Action = 'play' | 'pause' | 'previoustrack' | 'nexttrack' | 'seekbackward' | 'seekforward' | 'seekto';
 type Handler = (d: { seekTime?: number | null; seekOffset?: number }) => void;
@@ -41,7 +41,7 @@ export async function setMetadata(m: { title: string; artist: string; album: str
     album: m.album,
     artwork: m.cover
       ? [{ src: abs(m.cover), sizes: '512x512', type: m.cover.endsWith('.png') ? 'image/png' : 'image/jpeg' }]
-      : [{ src: abs('/icons/icon-512.png'), sizes: '512x512', type: 'image/png' }],
+      : [{ src: abs(withBase('/icons/icon-512.png')), sizes: '512x512', type: 'image/png' }],
   });
 }
 

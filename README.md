@@ -1,6 +1,10 @@
 # SONORA · Música y videos (uso personal)
 
-Tu propia app de música y videos, con la identidad violeta de SONORA. Corre en tu PC con Windows y la abrís desde el navegador de la PC o del teléfono (Android o iPhone) en la misma red wifi.
+Tu propia app de música y videos, con la identidad violeta de SONORA. La podés usar de tres maneras:
+
+- **En la web, desde cualquier teléfono o PC:** <https://teonilopereira.github.io/Music/>. Cargás la música y los videos desde ese dispositivo y quedan guardados solo ahí. Ver [Versión web](#versión-web-github-pages).
+- **En tu PC con Windows**, con tu carpeta de música, y abriéndola desde el teléfono en la misma wifi (pasos 1 a 6).
+- **Como app de Android** que armás vos con Android Studio. Ver [App para Android](#app-para-android).
 
 No usa cuentas, ni nube, ni base de datos externa. Tus favoritos, playlists, historial y ajustes se guardan en el navegador de cada dispositivo (IndexedDB).
 
@@ -120,6 +124,28 @@ Favoritos, playlists, historial y ajustes quedan guardados en cada navegador. Pa
 1. En la PC: **Perfil › Exportar copia** (descarga un `.json`).
 2. Pasá ese archivo al teléfono (por ejemplo, por mail a vos mismo o por la nube que uses).
 3. En el teléfono: **Perfil › Importar** y elegí el archivo. Reemplaza los datos de ese dispositivo.
+
+## Versión web (GitHub Pages)
+
+Dirección: <https://teonilopereira.github.io/Music/>
+
+1. Abrila en el teléfono: en Android con Chrome, en iPhone con Safari.
+2. Instalala para usarla como una app:
+   - **Android (Chrome):** menú de tres puntos › **Instalar app** (o **Agregar a la pantalla principal**).
+   - **iPhone (Safari):** **Compartir** › **Agregar a inicio**.
+3. Abrila desde el ícono y tocá **Agregar música y videos**. Elegí archivos del teléfono, varios a la vez si querés, incluidos subtítulos `.vtt` o `.srt`.
+
+Tu música **queda solo en ese dispositivo**, guardada en el navegador. No se sube a GitHub ni a ningún otro lado. Cada teléfono o PC tiene su propia biblioteca: si la abrís en otro dispositivo, tenés que cargar la música de nuevo allá. Playlists y favoritos los pasás con **Perfil › Exportar copia** e **Importar**.
+
+Para que el navegador no borre las canciones guardadas:
+
+- Instalá la app en la pantalla de inicio. SONORA le pide al navegador que guarde los archivos de forma persistente, y en Perfil te avisa si el navegador todavía podría borrarlos.
+- En iPhone, Safari borra los datos de sitios que no abrís en varias semanas, salvo que la app esté agregada a inicio.
+- Si borrás los datos del navegador o desinstalás la app, se borran las canciones guardadas (tus archivos originales no se tocan).
+
+Con la pantalla apagada, la música puede cortarse antes que en una app instalada como APK, sobre todo en iPhone.
+
+La página se publica sola con GitHub Actions (`.github/workflows/pages.yml`) cada vez que hay cambios en la rama `main`. El repositorio y la página son públicos, pero tu carpeta `media\` y la música que cargás en el teléfono nunca se suben.
 
 ## App para Android
 

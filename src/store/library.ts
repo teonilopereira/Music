@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import type { Album, Artist, Library, Track, Video } from '@/lib/types';
 import { mergeLibraries } from '@/lib/aggregate';
 import { loadDeviceLibrary } from '@/lib/device';
-import { isNative } from '@/lib/native';
+import { deviceOnly, withBase } from '@/lib/native';
 
 type State = {
   status: 'idle' | 'loading' | 'ready';
@@ -32,10 +32,18 @@ export const useLibrary = create<State>((set, get) => ({
     if (get().status === 'loading') return;
     set({ status: get().lib ? 'ready' : 'loading' });
     let base: Library | null = null;
-    if (!isNative()) {
+    if (!deviceOnly()) {
       try {
-        const res = await fetch('/library.json', { cache: 'no-store' });
-        if (res.ok) base = (await res.json()) as Library;
+        const res = await fetch(withBase('/library.json'), { cache: 'no-store' });
+        if (res.ok) {
+          base = (await res.json()) as Library;
+          // Rutas de library.json con el prefijo del sitio, por si se publica en una subcarpeta.
+          for (const t of base.tracks) Object.assign(t, { src: withBase(t.src), cover: t.cover && withBase(t.cover) });
+          for (const a of base.albums) a.cover = a.cover && withBase(a.cover);
+          for (const a of base.artists) a.cover = a.cover && withBase(a.cover);
+          for (const v of base.videos)
+            Object.assign(v, { src: withBase(v.src), thumb: v.thumb && withBase(v.thumb), subtitles: v.subtitles.map((s) => ({ ...s, src: withBase(s.src) })) });
+        }
       } catch {}
     }
     const device = await loadDeviceLibrary();
