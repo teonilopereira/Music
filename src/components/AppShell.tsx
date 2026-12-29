@@ -6,7 +6,8 @@ import { Compass, Film, Home, Library, ListMusic, Music, Settings2, User } from 
 import { useLibrary } from '@/store/library';
 import { useUser } from '@/store/user';
 import { usePlayer } from '@/store/player';
-import { focusSearch } from '@/store/ui';
+import { focusSearch, useUI } from '@/store/ui';
+import { isNative } from '@/lib/native';
 import { AudioEngine } from './AudioEngine';
 import { Background } from './Background';
 import { FullPlayer, MiniPlayer } from './Player';
@@ -167,6 +168,23 @@ function useGlobalShortcuts() {
   }, [path, router]);
 }
 
+/** Botón "atrás" de Android: cierra lo que esté abierto, vuelve atrás o deja la app en segundo plano (la música sigue). */
+function useAndroidBackButton() {
+  useEffect(() => {
+    if (!isNative()) return;
+    let remove: (() => void) | undefined;
+    import('@capacitor/app').then(({ App }) => {
+      App.addListener('backButton', ({ canGoBack }) => {
+        if (useUI.getState().sheet) return useUI.getState().closeSheet();
+        if (usePlayer.getState().expanded) return usePlayer.getState().setExpanded(false);
+        if (canGoBack) return history.back();
+        App.minimizeApp();
+      }).then((h) => (remove = () => h.remove()));
+    });
+    return () => remove?.();
+  }, []);
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const loadLibrary = useLibrary((s) => s.load);
   const initUser = useUser((s) => s.init);
@@ -177,7 +195,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     loadLibrary();
     initUser();
-    if ('serviceWorker' in navigator && window.isSecureContext && process.env.NODE_ENV === 'production') {
+    if (!isNative() && 'serviceWorker' in navigator && window.isSecureContext && process.env.NODE_ENV === 'production') {
       navigator.serviceWorker.register('/sw.js').catch(() => {});
     }
   }, [loadLibrary, initUser]);
@@ -190,6 +208,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [theme, reduceMotion]);
 
   useGlobalShortcuts();
+  useAndroidBackButton();
 
   return (
     <>

@@ -1,5 +1,5 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Download, ImagePlus, Moon, RefreshCw, Sparkles, Sun, Trash2, Upload, Waves as WavesIcon, Check } from 'lucide-react';
 import { PageTitle, Section } from '@/components/ui';
 import { useUser } from '@/store/user';
@@ -9,6 +9,55 @@ import { GRADIENTS } from '@/lib/backgrounds';
 import { exportData, importData } from '@/lib/db';
 import { cx } from '@/lib/utils';
 import { Logo } from '@/components/Waves';
+import { DeviceImport } from '@/components/DeviceImport';
+import { clearDevice, deviceStats } from '@/lib/device';
+import { isNative } from '@/lib/native';
+
+function formatBytes(b: number) {
+  if (b < 1024 * 1024) return `${Math.round(b / 1024)} KB`;
+  if (b < 1024 ** 3) return `${(b / 1024 / 1024).toFixed(1)} MB`;
+  return `${(b / 1024 ** 3).toFixed(2)} GB`;
+}
+
+function DeviceSection() {
+  const deviceCount = useLibrary((s) => s.deviceCount);
+  const reload = useLibrary((s) => s.load);
+  const toast = useUI((s) => s.toast);
+  const [stats, setStats] = useState<Awaited<ReturnType<typeof deviceStats>> | null>(null);
+  useEffect(() => {
+    deviceStats().then(setStats).catch(() => {});
+  }, [deviceCount]);
+  return (
+    <Section title={isNative() ? 'Música y videos del teléfono' : 'Archivos en este dispositivo'}>
+      <Card>
+        <p className="px-2 text-sm text-muted">
+          Elegí canciones y videos guardados en este dispositivo. SONORA guarda una copia adentro de la app, así funcionan sin la PC y sin internet.
+          {isNative() && ' En Android podés elegir varios archivos a la vez desde el selector.'}
+        </p>
+        {stats && (stats.tracks > 0 || stats.videos > 0) && (
+          <p className="mt-2 px-2 text-sm">
+            {stats.tracks} canciones y {stats.videos} videos · {formatBytes(stats.bytes)}
+            {stats.quota ? <span className="text-muted"> de {formatBytes(stats.quota)} disponibles para la app</span> : null}
+          </p>
+        )}
+        <DeviceImport className="mt-3 px-1" />
+        {deviceCount > 0 && (
+          <button
+            onClick={async () => {
+              if (!confirm('¿Borrar todas las canciones y videos guardados en este dispositivo? Tus archivos originales no se tocan.')) return;
+              await clearDevice();
+              await reload();
+              toast('Archivos borrados de la app');
+            }}
+            className="mx-1 mt-2 flex min-h-11 items-center gap-2 rounded-full border border-line px-4 text-sm hover:bg-surface-2"
+          >
+            <Trash2 className="h-4 w-4" /> Borrar los archivos guardados
+          </button>
+        )}
+      </Card>
+    </Section>
+  );
+}
 
 function Toggle({ checked, onChange, label, hint, icon }: { checked: boolean; onChange: (v: boolean) => void; label: string; hint?: string; icon: React.ReactNode }) {
   return (
@@ -89,6 +138,8 @@ export default function Perfil() {
           </div>
         </Card>
       </Section>
+
+      <DeviceSection />
 
       <Section title="Apariencia">
         <Card>
@@ -257,7 +308,8 @@ export default function Perfil() {
         </Card>
       </Section>
 
-      <Section title="Biblioteca">
+      {!isNative() && (
+      <Section title="Biblioteca de la PC">
         <Card>
           <p className="px-2 text-sm">
             {lib ? `${lib.tracks.length} canciones, ${lib.albums.length} álbumes, ${lib.artists.length} artistas y ${lib.videos.length} videos.` : 'Sin biblioteca cargada.'}
@@ -271,6 +323,7 @@ export default function Perfil() {
           </button>
         </Card>
       </Section>
+      )}
 
       <Section title="Atajos de teclado" className="hidden md:block">
         <Card>

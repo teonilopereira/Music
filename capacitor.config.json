@@ -1,0 +1,13 @@
+{
+  "appId": "app.sonora.personal",
+  "appName": "SONORA",
+  "webDir": "out",
+  "android": {
+    "backgroundColor": "#171321"
+  },
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK"
+    }
+  }
+}

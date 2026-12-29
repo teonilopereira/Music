@@ -2,13 +2,14 @@
 import { Suspense, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Play, Shuffle } from 'lucide-react';
-import { LibraryGate } from '@/components/LibraryGate';
 import { AlbumCard, ArtistCard } from '@/components/Cards';
 import { TrackList } from '@/components/TrackList';
 import { Chip, GhostButton, Grid, PageTitle, PrimaryButton } from '@/components/ui';
 import { useLibrary } from '@/store/library';
 import { usePlayer } from '@/store/player';
 import { shuffleArray } from '@/lib/utils';
+import { DeviceImport } from '@/components/DeviceImport';
+import { EmptyLibrary, LibraryGate, useIsEmptyLibrary } from '@/components/LibraryGate';
 
 const TABS = [
   { id: 'canciones', label: 'Canciones' },
@@ -30,9 +31,13 @@ function Music() {
     return t;
   }, [lib, sort]);
   const ids = tracks.map((t) => t.id);
+  const empty = useIsEmptyLibrary();
 
   return (
     <>
+      <div className="float-right pt-3">
+        <DeviceImport compact />
+      </div>
       <PageTitle sub={`${lib.tracks.length} canciones · ${lib.albums.length} álbumes · ${lib.artists.length} artistas`}>Música</PageTitle>
       <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
         {TABS.map((t) => (
@@ -41,7 +46,8 @@ function Music() {
           </Chip>
         ))}
       </div>
-      {tab === 'canciones' && (
+      {empty && <EmptyLibrary />}
+      {!empty && tab === 'canciones' && (
         <>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <PrimaryButton onClick={() => playList(ids, 0, 'Toda tu música')}>

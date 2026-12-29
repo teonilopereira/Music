@@ -6,6 +6,8 @@ import { usePlayer } from '@/store/player';
 import { useLibrary } from '@/store/library';
 import { useUser } from '@/store/user';
 import { setAudioElement, resumeAudioContext } from '@/lib/audio';
+import { resolveMedia } from '@/lib/device';
+import { setActionHandlers, setMetadata, setPlaybackState, setPositionState } from '@/lib/mediaSession';
 
 export function AudioEngine() {
   const ref = useRef<HTMLAudioElement>(null);
@@ -25,24 +27,30 @@ export function AudioEngine() {
     return () => setAudioElement(null);
   }, []);
 
-  // Cargar la canción actual
+  // Cargar la canción actual (los archivos del dispositivo se resuelven a una URL local)
   useEffect(() => {
     const a = ref.current;
-    if (!a || !track) return;
-    if (loadedId.current !== track.id) {
-      loadedId.current = track.id;
-      recorded.current = null;
-      played.current = { last: 0, total: 0 };
-      a.src = track.src;
-      a.load();
-      const st = usePlayer.getState();
-      if (st.seekTo) {
-        const t = st.seekTo;
-        a.addEventListener('loadedmetadata', () => (a.currentTime = t), { once: true });
-      }
-      usePlayer.setState({ seekTo: null });
-      if (usePlayer.getState().playing) a.play().catch(() => usePlayer.getState().setPlaying(false));
-    }
+    if (!a || !track || loadedId.current === track.id) return;
+    loadedId.current = track.id;
+    recorded.current = null;
+    played.current = { last: 0, total: 0 };
+    resolveMedia(track.src)
+      .then((url) => {
+        if (loadedId.current !== track.id) return;
+        a.src = url;
+        a.load();
+        const st = usePlayer.getState();
+        if (st.seekTo) {
+          const t = st.seekTo;
+          a.addEventListener('loadedmetadata', () => (a.currentTime = t), { once: true });
+        }
+        usePlayer.setState({ seekTo: null });
+        if (usePlayer.getState().playing) a.play().catch(() => usePlayer.getState().setPlaying(false));
+      })
+      .catch((e) => {
+        console.warn('No se pudo abrir', track.src, e);
+        usePlayer.getState().setPlaying(false);
+      });
   }, [track]);
 
   // Play / pausa
@@ -73,43 +81,27 @@ export function AudioEngine() {
     }
   }, [volume, muted]);
 
-  // Media Session
+  // Controles del sistema (pantalla bloqueada, notificación, auriculares)
   useEffect(() => {
-    if (!('mediaSession' in navigator) || !track) return;
-    const abs = (p: string) => new URL(p, location.href).href;
-    navigator.mediaSession.metadata = new MediaMetadata({
-      title: track.title,
-      artist: track.artist,
-      album: track.album,
-      artwork: track.cover
-        ? [{ src: abs(track.cover), sizes: '512x512', type: track.cover.endsWith('.png') ? 'image/png' : 'image/jpeg' }]
-        : [{ src: abs('/icons/icon-512.png'), sizes: '512x512', type: 'image/png' }],
-    });
+    if (track) setMetadata({ title: track.title, artist: track.artist, album: track.album, cover: track.cover });
   }, [track]);
 
   useEffect(() => {
-    if (!('mediaSession' in navigator)) return;
-    const ms = navigator.mediaSession;
     const p = usePlayer.getState;
-    const handlers: [MediaSessionAction, MediaSessionActionHandler][] = [
+    setActionHandlers([
       ['play', () => p().setPlaying(true)],
       ['pause', () => p().setPlaying(false)],
       ['previoustrack', () => p().prev()],
       ['nexttrack', () => p().next()],
       ['seekbackward', (d) => p().seek(p().time - (d.seekOffset ?? 10))],
       ['seekforward', (d) => p().seek(p().time + (d.seekOffset ?? 10))],
-      ['seekto', (d) => d.seekTime !== undefined && p().seek(d.seekTime)],
-    ];
-    for (const [action, h] of handlers) {
-      try {
-        ms.setActionHandler(action, h);
-      } catch {}
-    }
+      ['seekto', (d) => d.seekTime != null && p().seek(d.seekTime)],
+    ]);
   }, []);
 
   useEffect(() => {
-    if ('mediaSession' in navigator) navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
-  }, [playing]);
+    if (track) setPlaybackState(playing);
+  }, [playing, track]);
 
   return (
     <audio
@@ -126,11 +118,7 @@ export function AudioEngine() {
           recorded.current = track.id;
           useUser.getState().recordPlay(track.id, 'track');
         }
-        if ('mediaSession' in navigator && a.duration && isFinite(a.duration)) {
-          try {
-            navigator.mediaSession.setPositionState({ duration: a.duration, position: Math.min(a.currentTime, a.duration), playbackRate: a.playbackRate });
-          } catch {}
-        }
+        setPositionState(a.duration, a.currentTime, a.playbackRate);
       }}
       onLoadedMetadata={(e) => usePlayer.getState()._tick(e.currentTarget.currentTime, e.currentTarget.duration)}
       onPlay={() => usePlayer.getState().setPlaying(true)}

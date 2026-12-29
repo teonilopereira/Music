@@ -15,6 +15,8 @@ No usa cuentas, ni nube, ni base de datos externa. Tus favoritos, playlists, his
 - **Exportar / importar** tus datos en un archivo JSON para pasarlos entre la PC y el teléfono.
 - Teléfono: barra inferior (Inicio, Explorar, Biblioteca, Perfil) y mini reproductor que se abre a pantalla completa. PC: menú lateral, buscador fijo arriba y reproductor fijo abajo.
 - Se puede instalar como app (PWA) en la PC.
+- **App para Android** que funciona sola en el teléfono, sin la PC: agregás canciones y videos del celular y quedan guardados adentro de la app. Ver [App para Android](#app-para-android).
+- También en el navegador podés usar **Perfil › Agregar música y videos** para guardar archivos de ese dispositivo en SONORA, sin pasar por la carpeta `media\`.
 
 ## 1. Instalar Node.js (una sola vez)
 
@@ -119,6 +121,48 @@ Favoritos, playlists, historial y ajustes quedan guardados en cada navegador. Pa
 2. Pasá ese archivo al teléfono (por ejemplo, por mail a vos mismo o por la nube que uses).
 3. En el teléfono: **Perfil › Importar** y elegí el archivo. Reemplaza los datos de ese dispositivo.
 
+## App para Android
+
+La app de Android usa la misma interfaz (buscador, reproductores, playlists, favoritos, personalización), pero no necesita la PC ni la wifi de tu casa: la música y los videos salen de tu teléfono.
+
+### Cómo funciona en el teléfono
+
+1. Abrí SONORA y tocá **Agregar música y videos** (en Inicio, en Música o en Perfil).
+2. Elegí los archivos en el selector de Android. Podés marcar varios a la vez, incluidos subtítulos `.vtt` o `.srt` con el mismo nombre del video.
+3. SONORA guarda una copia adentro de la app y lee título, artista, álbum, género y portada de cada canción. Los videos toman una miniatura automática.
+4. Listo: funciona sin internet. Tus archivos originales no se tocan.
+
+Para tener en cuenta:
+
+- La copia ocupa espacio en el teléfono. En **Perfil** ves cuánto ocupa y podés borrar todo. Para quitar un tema, tocá los tres puntos y **Quitar de este dispositivo**.
+- Si desinstalás la app, se borran las copias, tus playlists y tus favoritos. Antes, usá **Perfil › Exportar copia** para guardar playlists y favoritos.
+- La música sigue sonando con la pantalla apagada y tiene controles en la notificación y en la pantalla bloqueada. Si tu teléfono la corta al rato, en Ajustes de Android buscá SONORA › Batería y elegí **Sin restricciones**.
+- El visualizador de ondas viene apagado en Android porque puede cortar el sonido en segundo plano. Lo podés prender en Perfil.
+
+### Cómo armar el APK en Windows (una sola vez)
+
+Necesitás **Node.js 24 o más nuevo** (la versión LTS actual) y **Android Studio**.
+
+1. Instalá Android Studio desde <https://developer.android.com/studio> con las opciones que vienen marcadas. Abrilo una vez y dejá que termine de descargar el SDK de Android.
+2. En PowerShell, en la carpeta de SONORA:
+
+   ```
+   npm install
+   npm run android:build
+   npm run android:open
+   ```
+
+   `android:build` compila la app y la copia al proyecto de Android. `android:open` abre ese proyecto en Android Studio.
+3. En Android Studio esperá a que termine "Gradle sync" (la primera vez descarga varias cosas y tarda unos minutos). Si te pide instalar una versión del SDK o aceptar licencias, aceptá.
+4. Menú **Build › Generate App Bundles or APKs › Generate APKs**. Cuando termine, tocá **locate** en el aviso. El archivo es `android\app\build\outputs\apk\debug\app-debug.apk`.
+
+### Instalarlo en el teléfono
+
+- **Con cable:** en el teléfono activá Opciones de desarrollador › Depuración por USB, conectalo y en Android Studio tocá ▶ (Run). Se instala y se abre.
+- **Sin cable:** pasá `app-debug.apk` al teléfono (por ejemplo, por Google Drive o por cable), abrilo desde Archivos y, si Android lo pide, permití instalar apps de esa fuente.
+
+Cada vez que cambies el código, repetí `npm run android:build` y volvé a generar el APK. Es una app para vos: no hace falta publicarla en ninguna tienda.
+
 ## Atajos de teclado (PC)
 
 | Tecla | Acción |
@@ -142,6 +186,9 @@ sonora/
     scan.mjs           lee media/ y genera public/library.json, portadas, miniaturas y subtítulos
     serve.mjs          servidor local de "npm start" (app + media, accesible en la red)
     link-media.mjs     conecta media/ con el modo desarrollo
+    prepare-android.mjs  prepara out/ para la app de Android
+  android/             proyecto de Android (Capacitor) para armar el APK
+  capacitor.config.json
   public/              library.json, covers/, thumbs/, subs/, íconos, manifest y service worker
   src/
     app/               pantallas: inicio, explorar, musica, videos, video, album, artista,
@@ -151,7 +198,7 @@ sonora/
     lib/               IndexedDB, buscador (Fuse.js), tipos y utilidades
 ```
 
-Tecnologías: Next.js (exportación estática), React, Tailwind CSS, Zustand, idb (IndexedDB), Fuse.js, music-metadata y Web Audio API.
+Tecnologías: Next.js (exportación estática), React, Tailwind CSS, Zustand, idb (IndexedDB), Fuse.js, music-metadata, Web Audio API y Capacitor (Android).
 
 ## Problemas comunes
 

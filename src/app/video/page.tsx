@@ -2,7 +2,9 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { ArrowLeft, Captions, Gauge, Heart, Maximize, PictureInPicture2 } from 'lucide-react';
+import { ArrowLeft, Captions, Gauge, Heart, Maximize, PictureInPicture2, Trash2 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { removeDeviceItem } from '@/lib/device';
 import { LibraryGate } from '@/components/LibraryGate';
 import { VideoCard } from '@/components/Cards';
 import { Empty, Grid, Section } from '@/components/ui';
@@ -10,6 +12,7 @@ import { useLibrary } from '@/store/library';
 import { usePlayer } from '@/store/player';
 import { useUser } from '@/store/user';
 import { cx, formatTime } from '@/lib/utils';
+import { resolveMedia } from '@/lib/device';
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
@@ -20,9 +23,23 @@ function VideoView() {
   const fav = useUser((s) => s.favorites.has(id));
   const toggleFavorite = useUser((s) => s.toggleFavorite);
   const ref = useRef<HTMLVideoElement>(null);
+  const router = useRouter();
   const recorded = useRef<string | null>(null);
   const [speed, setSpeed] = useState(1);
   const [subs, setSubs] = useState<number>(-1);
+  const [urls, setUrls] = useState<{ id: string; src: string; subs: string[] } | null>(null);
+
+  // Los videos importados al dispositivo se guardan en la app: hay que pedir su URL local.
+  useEffect(() => {
+    if (!video) return;
+    let alive = true;
+    Promise.all([resolveMedia(video.src), ...video.subtitles.map((s) => resolveMedia(s.src).catch(() => ''))])
+      .then(([src, ...subs]) => alive && setUrls({ id: video.id, src, subs }))
+      .catch(() => alive && setUrls({ id: video.id, src: '', subs: [] }));
+    return () => {
+      alive = false;
+    };
+  }, [video]);
 
   useEffect(() => {
     setSpeed(1);
@@ -42,7 +59,7 @@ function VideoView() {
     apply();
     el.textTracks.addEventListener?.('addtrack', apply);
     return () => el.textTracks.removeEventListener?.('addtrack', apply);
-  }, [subs, video]);
+  }, [subs, video, urls]);
 
   if (!video)
     return (
@@ -71,10 +88,12 @@ function VideoView() {
         <ArrowLeft className="h-4 w-4" /> Videos
       </Link>
       <div className="-mx-4 overflow-hidden bg-black md:mx-0 md:rounded-3xl md:border md:border-line">
+        {urls?.id === video.id && !urls.src && <p className="p-6 text-center text-sm text-white/80">No pude abrir este video.</p>}
+        {urls?.id === video.id && urls.src && (
         <video
           key={video.id}
           ref={ref}
-          src={video.src}
+          src={urls.src}
           poster={video.thumb ?? undefined}
           controls
           playsInline
@@ -90,9 +109,10 @@ function VideoView() {
           onRateChange={(e) => setSpeed(e.currentTarget.playbackRate)}
         >
           {video.subtitles.map((s, i) => (
-            <track key={s.src} kind="subtitles" src={s.src} srcLang={s.lang} label={s.label} default={i === 0} />
+            urls.subs[i] ? <track key={s.src} kind="subtitles" src={urls.subs[i]} srcLang={s.lang} label={s.label} default={i === 0} /> : null
           ))}
         </video>
+        )}
       </div>
       <div className="mt-4 flex flex-wrap items-start gap-3">
         <div className="w-full min-w-0 md:w-auto md:flex-1">
@@ -114,6 +134,20 @@ function VideoView() {
         <button onClick={pip} className="hidden min-h-11 items-center gap-2 rounded-full border border-line bg-surface-2 px-4 sm:flex" aria-label="Imagen en imagen">
           <PictureInPicture2 className="h-4 w-4" />
         </button>
+        {video.src.startsWith('local:') && (
+          <button
+            onClick={async () => {
+              if (!confirm(`¿Quitar "${video.title}" de este dispositivo?`)) return;
+              await removeDeviceItem(video.id);
+              await useLibrary.getState().load();
+              router.push('/videos/');
+            }}
+            className="flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface-2 px-4"
+            aria-label="Quitar de este dispositivo"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        )}
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <span className="flex items-center gap-1 text-sm text-muted">

@@ -1,7 +1,8 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Disc3, Heart, ListEnd, ListMusic, ListPlus, Plus, User, X } from 'lucide-react';
+import { Disc3, Heart, ListEnd, ListMusic, ListPlus, Plus, Trash2, User, X } from 'lucide-react';
+import { removeDeviceItem } from '@/lib/device';
 import { useUI } from '@/store/ui';
 import { useLibrary } from '@/store/library';
 import { usePlayer } from '@/store/player';
@@ -76,6 +77,20 @@ function TrackSheet({ trackId }: { trackId: string }) {
       <Item icon={<User className="h-5 w-5" />} onClick={() => { close(); usePlayer.getState().setExpanded(false); router.push(`/artista/?id=${t.artistId}`); }}>
         Ir al artista
       </Item>
+      {t.src.startsWith('local:') && (
+        <Item
+          icon={<Trash2 className="h-5 w-5" />}
+          onClick={async () => {
+            if (!confirm(`¿Quitar "${t.title}" de este dispositivo? Se borra la copia guardada en SONORA.`)) return;
+            await removeDeviceItem(t.id);
+            await useLibrary.getState().load();
+            toast('Quitada de este dispositivo');
+            close();
+          }}
+        >
+          Quitar de este dispositivo
+        </Item>
+      )}
     </SheetFrame>
   );
 }

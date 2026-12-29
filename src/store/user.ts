@@ -5,6 +5,7 @@ import { addHistory, db, loadAll } from '@/lib/db';
 import { makeId } from '@/lib/utils';
 import type { Ambient, Favorite, HistoryEntry, ItemType, Playlist, Settings } from '@/lib/types';
 import { DEFAULT_SETTINGS } from '@/lib/types';
+import { isNative } from '@/lib/native';
 
 type State = {
   ready: boolean;
@@ -56,7 +57,8 @@ export const useUser = create<State>((set, get) => ({
         favorites: new Map(all.favorites.map((f) => [f.id, f])),
         playlists: all.playlists.sort((a, b) => b.updatedAt - a.updatedAt),
         history: all.history.sort(byDateDesc),
-        settings: { ...DEFAULT_SETTINGS, ...(all.settings ?? {}) },
+        // En Android el visualizador arranca apagado: pasar el audio por Web Audio puede cortarlo en segundo plano.
+        settings: { ...DEFAULT_SETTINGS, ...(isNative() ? { visualizer: false } : {}), ...(all.settings ?? {}) },
         photoUrl: all.photo ? URL.createObjectURL(all.photo) : null,
         ambients: all.ambients.sort((a, b) => b.createdAt - a.createdAt),
         searches: all.searches.sort(byDateDesc),
